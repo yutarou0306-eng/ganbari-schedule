@@ -255,6 +255,13 @@ function freshProfile() {
   return { name: "", birthdate: "", pin: "", rewards: [], redemptions: [] };
 }
 
+// 期間の表示（例：2026/10/1 〜 10/31、年をまたぐときは 2025/12/1 〜 2026/1/31）
+function periodText(start, end) {
+  const [y1, m1, d1] = start.split("-").map(Number);
+  const [y2, m2, d2] = end.split("-").map(Number);
+  return `${y1}/${m1}/${d1} 〜 ${y1 === y2 ? "" : `${y2}/`}${m2}/${d2}`;
+}
+
 export default function ProfileRoot() {
   const profileId = getProfileIdFromUrl();
   const [loaded, setLoaded] = useState(false);
@@ -500,7 +507,10 @@ export default function ProfileRoot() {
 
   // Schedules that reached 100% — shown as a small trophy list with what
   // was actually earned/done on each one.
-  const completedSchedules = schedules.filter((s) => s.completed);
+  // 完了したスケジュールは、日付の新しい順（終了日→開始日の新しい順）に並べる
+  const completedSchedules = schedules
+    .filter((s) => s.completed)
+    .sort((a, b) => (b.endDate || "").localeCompare(a.endDate || "") || (b.startDate || "").localeCompare(a.startDate || ""));
 
   // このスタンプ帳の性別。設定済みならそれ、古いスタンプ帳（未設定）は
   // 既存スケジュールがすべて同じ側ならそれに合わせる。混在・空なら null（制限なし）。
@@ -1262,6 +1272,9 @@ export default function ProfileRoot() {
                       <div style={{ fontWeight: 800, color: "#0B3D62", fontSize: 14, marginBottom: 4 }}>
                         🏆 {s.title || "無題のスケジュール"}
                       </div>
+                      {s.startDate && s.endDate && (
+                        <div style={{ fontSize: 12.5, color: "#4a6c85", fontWeight: 800, marginBottom: 3 }}>📅 {periodText(s.startDate, s.endDate)}</div>
+                      )}
                       <div style={{ fontSize: 12.5, color: "#7c98aa", fontWeight: 700 }}>
                         ⭐ 獲得スタンプ {s.stamps}個
                         {`　🎯 達成率 ${s.currentPct}%`}
